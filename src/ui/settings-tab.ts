@@ -35,8 +35,10 @@ export class AtlasSettingsTab extends PluginSettingTab {
         searchable: false,
       },
       {
-        name: t('Image scope'),
-        desc: t('Leave empty to inspect all supported images.'),
+        name: t('Image cleanup scope'),
+        desc: t(
+          'Leave empty to allow cleanup of eligible images in the whole vault. A path limits which images can be recycled. The plugin still scans the whole vault, and an exact duplicate outside the scope can be kept.',
+        ),
         render: (setting: Setting) => {
           setting.addText((input) =>
             input.setValue(scope).onChange((value) => {

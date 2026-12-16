@@ -4,6 +4,14 @@ Notable user-facing changes are recorded here. Version entries are used as relea
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-16
+
+### Changed
+
+- Read independent files concurrently in bounded batches during duplicate merges. Reuse parsed references after checking each source against its expected text on every pass. Writes and removals remain sequential.
+- Clarify that image cleanup scope limits recycling while scans and reference checks cover the whole vault.
+- Show the affected path, byte count and applicable per-file or vault-wide limit when reference checks exceed the scan budget.
+
 ## [1.1.1] - 2026-11-26
 
 ### Changed

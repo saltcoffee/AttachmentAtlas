@@ -35,6 +35,38 @@ import { protectedImagePaths, type ReferenceIndexStats } from './reference-index
 const BASE_SOURCE_LIMIT = 256 * 1024;
 const TOTAL_SOURCE_LIMIT = 64 * 1024 * 1024;
 
+function budgetIssue(
+  path: string,
+  kind: SourceKind,
+  size: number,
+  total: number,
+  stage: 'listing' | 'encoded',
+): CoverageIssue | undefined {
+  const limit = kind === 'base' ? BASE_SOURCE_LIMIT : MAX_SOURCE;
+  if (size <= limit && total <= TOTAL_SOURCE_LIMIT) return;
+  const single = size > limit;
+  return makeIssue(
+    'source-budget-exceeded',
+    path,
+    kind,
+    message(
+      single
+        ? stage === 'listing'
+          ? '{path} exceeds the per-file limit for reference sources. The file listing shows {bytes} bytes. The limit is {limitLabel} ({limitBytes} bytes).'
+          : '{path} exceeds the per-file limit for reference sources. The UTF-8 size after reading is {bytes} bytes. The limit is {limitLabel} ({limitBytes} bytes).'
+        : stage === 'listing'
+          ? 'Could not check {path}. The estimated vault-wide reference source total is {bytes} bytes, above the limit of {limitLabel} ({limitBytes} bytes). Reference checks always cover the whole vault.'
+          : 'Could not check {path}. The accounted vault-wide reference source total is {bytes} bytes, above the limit of {limitLabel} ({limitBytes} bytes). Reference checks always cover the whole vault.',
+      {
+        path,
+        bytes: single ? size : total,
+        limitLabel: single ? (kind === 'base' ? '256 KiB' : '4 MiB') : '64 MiB',
+        limitBytes: single ? limit : TOTAL_SOURCE_LIMIT,
+      },
+    ),
+  );
+}
+
 export interface ScanOptions {
   revision: number;
   settings: Settings;
@@ -90,15 +122,12 @@ export async function scan(
     );
     if (!sourcePath(file.path)) continue;
     const kindGuess = kindFromPath(file.path);
-    const limit = /\.base$/i.test(file.path) ? BASE_SOURCE_LIMIT : MAX_SOURCE;
-    if (file.size > limit || sourceBytes + file.size > TOTAL_SOURCE_LIMIT) {
-      sourceBytes += file.size;
-      coverageIssues.push(
-        makeIssue('source-budget-exceeded', file.path, kindGuess, 'Reference source budget exceeded.'),
-      );
+    sourceBytes += file.size;
+    const listingIssue = budgetIssue(file.path, kindGuess, file.size, sourceBytes, 'listing');
+    if (listingIssue) {
+      coverageIssues.push(listingIssue);
       continue;
     }
-    sourceBytes += file.size;
     let text: string;
     try {
       if (kindGuess === 'base' && baseContextError) throw baseContextError;
@@ -126,10 +155,9 @@ export async function scan(
     const encoded = textBytes(text);
     const actualBytes = encoded.byteLength;
     sourceBytes += actualBytes - file.size;
-    if (actualBytes > limit || sourceBytes > TOTAL_SOURCE_LIMIT) {
-      coverageIssues.push(
-        makeIssue('source-budget-exceeded', file.path, kindGuess, 'Reference source budget exceeded.'),
-      );
+    const encodedIssue = budgetIssue(file.path, kindGuess, actualBytes, sourceBytes, 'encoded');
+    if (encodedIssue) {
+      coverageIssues.push(encodedIssue);
       continue;
     }
     const kind = sourceKindOf(file.path, text);
@@ -259,7 +287,7 @@ export async function scan(
       reasons.push(errorDetail(error));
     }
     if (!within(file.path, options.settings.scope))
-      reasons.push('Outside the selected image scope.');
+      reasons.push('Outside the selected image cleanup scope.');
     if (options.settings.protectedPaths.some((folder) => within(file.path, folder)))
       reasons.push('Protected path.');
     if (protectedPaths.has(file.path))

@@ -62,7 +62,7 @@ export const diagnostics = {
   'Only byte-identical images can be merged.': '只能合并内容完全相同的图片。',
   'Only one fingerprint task can run at a time.': '一次只能运行一个文件指纹任务。',
   'Operation cancelled.': '操作已取消。',
-  'Outside the selected image scope.': '不在所选图片范围内。',
+  'Outside the selected image cleanup scope.': '不在所选图片清理范围内。',
   'Overlapping reference patches.': '引用修改的源范围重叠。',
   'Overlapping or invalid reference patches.': '引用修改范围无效或互相重叠。',
   'Path escapes the vault.': '路径超出当前库。',
@@ -73,7 +73,14 @@ export const diagnostics = {
   'Reference coverage changed.': '引用检查的覆盖情况已变化。',
   'Reference coverage changed in {path}.': '{path} 中的引用覆盖情况已变化。',
   'Reference coverage is incomplete.': '引用检查不完整。',
-  'Reference source budget exceeded.': '引用来源文件超过处理大小上限。',
+  '{path} exceeds the per-file limit for reference sources. The file listing shows {bytes} bytes. The limit is {limitLabel} ({limitBytes} bytes).':
+    '「{path}」超过单个引用来源处理上限。文件清单大小为 {bytes} 字节。上限为 {limitLabel}（{limitBytes} 字节）。',
+  '{path} exceeds the per-file limit for reference sources. The UTF-8 size after reading is {bytes} bytes. The limit is {limitLabel} ({limitBytes} bytes).':
+    '「{path}」超过单个引用来源处理上限。读取并编码后的大小为 {bytes} 字节（UTF-8）。上限为 {limitLabel}（{limitBytes} 字节）。',
+  'Could not check {path}. The estimated vault-wide reference source total is {bytes} bytes, above the limit of {limitLabel} ({limitBytes} bytes). Reference checks always cover the whole vault.':
+    '无法检查「{path}」。全库引用来源预计计入 {bytes} 字节，已超过 {limitLabel}（{limitBytes} 字节）的累计上限。引用检查始终覆盖全库。',
+  'Could not check {path}. The accounted vault-wide reference source total is {bytes} bytes, above the limit of {limitLabel} ({limitBytes} bytes). Reference checks always cover the whole vault.':
+    '无法检查「{path}」。全库引用来源已计入 {bytes} 字节，已超过 {limitLabel}（{limitBytes} 字节）的累计上限。引用检查始终覆盖全库。',
   'Reference source disappeared.': '引用来源文件已不存在。',
   'Reference rewrite metadata is missing.': '缺少引用改写元数据。',
   'Reference rewrite metadata does not match the plan.': '引用改写元数据与计划不一致。',

@@ -223,6 +223,25 @@ describe('preview session boundaries', () => {
     expect(ui.plugin.selection.state).toEqual(before);
   });
 
+  it('limits cleanup for one scan and preserves the saved scope for ordinary scans', async () => {
+    const { plugin } = await setup();
+    plugin.settings = { ...plugin.settings, scope: 'Saved' };
+    const scan = vi.spyOn(scans, 'scan').mockResolvedValue(plugin.snapshot!);
+    try {
+      await plugin.scanVault('Images/Inbox');
+      await plugin.scanVault('');
+      await plugin.scanVault();
+      expect(scan.mock.calls.map(([, , options]) => options.settings.scope)).toEqual([
+        'Images/Inbox',
+        '',
+        'Saved',
+      ]);
+      expect(plugin.settings.scope).toBe('Saved');
+    } finally {
+      scan.mockRestore();
+    }
+  });
+
   it('reports a defensive snapshot rejection instead of leaving a progress status', async () => {
     const ui = await setup(),
       result = structuredClone(ui.plugin.snapshot!);

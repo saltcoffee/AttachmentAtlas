@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildPlan, type MergeGroupSelection } from '../src/application/plan';
+import { ExecutionVerifier } from '../src/application/execute-validation';
 import { OperationService } from '../src/application/execute';
 import { scan } from '../src/application/scan';
 import { DEFAULT_SETTINGS, digest, textBytes } from '../src/domain/model';
@@ -93,6 +94,37 @@ describe('0.1.7 multi-group plans and shared reference writes', () => {
     ]);
     expect(result.documents).toHaveLength(2);
     expect(result.groups.reduce((sum, group) => sum + group.verifiedEdits, 0)).toBe(6);
+  });
+
+  it('isolates a large retained image and drains parallel reads on failure', async () => {
+    const { vault, state, plan } = await fixture(3, false);
+    if (plan.kind !== 'merge-exact') throw new Error('Wrong plan kind.');
+    const [large, first, second] = plan.groups.map((group) => group.keep.path);
+    const bytes = new ArrayBuffer(4 * 1024 * 1024 + 1);
+    vault.files.set(large!, bytes);
+    const group = plan.groups[0]!;
+    const keep = { ...group.keep, size: bytes.byteLength, digest: await digest(bytes) };
+    const verifier = new ExecutionVerifier(
+      vault,
+      { ...plan, groups: [{ ...group, keep }, ...plan.groups.slice(1)] },
+      state,
+    );
+    const read = vault.readBinary.bind(vault);
+    const calls: string[] = [];
+    vault.readBinary = async (path) => {
+      calls.push(path);
+      if (path === first) throw new Error('Retained read failed.');
+      if (path === second) await new Promise((resolve) => setTimeout(resolve, 1));
+      const result = await read(path);
+      calls.push(`done ${path}`);
+      return result;
+    };
+    try {
+      await expect(verifier.verify(new Set(), new Set())).rejects.toThrow('Retained read failed.');
+      expect(calls).toEqual([large, `done ${large}`, first, second, `done ${second}`]);
+    } finally {
+      verifier.dispose();
+    }
   });
 
   it('merges ten distinct groups with one plan and twenty explicit copies', async () => {

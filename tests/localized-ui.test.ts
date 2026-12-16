@@ -4,6 +4,7 @@ import AttachmentAtlas from '../src/main';
 import { ConfirmPlanModal } from '../src/ui/modals';
 import { OrganizerView } from '../src/ui/organizer-view';
 import { AtlasSettingsTab } from '../src/ui/settings-tab';
+import { renderCoverageIssues } from '../src/ui/coverage-details';
 import { t } from '../src/ui/i18n';
 import { MemoryVault, PNG, mergePlan, recyclePlan, snapshot } from './helpers';
 import { UiElement } from './ui-elements';
@@ -200,6 +201,11 @@ describe('localized plugin surfaces', () => {
       const plugin = new AttachmentAtlas(app, {} as PluginManifest);
       await plugin.onload();
       expect(host.commands.find((item) => item.id === 'scan-vault')?.name).toBe(command);
+      expect(host.commands.find((item) => item.id === 'scan-attachment-folder')?.name).toBe(
+        language === 'zh'
+          ? '扫描图片并将清理限定在当前附件文件夹'
+          : 'Scan images with cleanup limited to the current attachment folder',
+      );
       expect(host.commands.map((item) => item.id)).toEqual([
         'open-organizer',
         'scan-vault',
@@ -209,7 +215,16 @@ describe('localized plugin surfaces', () => {
         language === 'zh' ? '打开 Attachment Atlas' : 'Open Attachment Atlas',
       );
       const settings = new AtlasSettingsTab(app, plugin);
-      expect(renderSettings(settings).contents()).toContain(save);
+      for (const renderer of settingsRenderers) {
+        const panel = renderSettings(settings, renderer).contents();
+        expect(panel).toContain(save);
+        expect(panel).toContain(language === 'zh' ? '图片清理范围' : 'Image cleanup scope');
+        expect(panel).toContain(
+          language === 'zh'
+            ? '留空时可清理全库中符合条件的图片。指定路径只限制可回收的图片。插件仍会扫描全库，范围外的完全重复图片可作为保留项。'
+            : 'Leave empty to allow cleanup of eligible images in the whole vault. A path limits which images can be recycled. The plugin still scans the whole vault, and an exact duplicate outside the scope can be kept.',
+        );
+      }
 
       const vault = new MemoryVault({
         'Scan vault.png': PNG,
@@ -224,6 +239,7 @@ describe('localized plugin surfaces', () => {
       acceptSnapshot(plugin, result);
       const content = elements(organizer.contentEl).contents();
       expect(content).toContain(language === 'zh' ? '重新扫描' : 'Scan again');
+      expect(content).toContain(language === 'zh' ? '清理范围：全库' : 'Cleanup scope: whole vault');
       expect(content).toContain(category);
       expect(content).not.toContain(language === 'zh' ? '操作历史' : 'History');
       expect(content).toContain('Scan vault.png');
@@ -299,7 +315,7 @@ describe('localized plugin surfaces', () => {
         group && 'type' in group && group.type === 'group' && group.items?.map((item) => item.name),
       ).toEqual([
         '',
-        'Image scope',
+        'Image cleanup scope',
         'Preferred retained folder',
         'Protected paths',
         'Save settings',
@@ -384,6 +400,53 @@ describe('localized plugin surfaces', () => {
     host.language = 'de';
     expect(t('Scan vault')).toBe('Scan vault');
   });
+  it.each(['en', 'zh'])(
+    'names the cleanup scope when resetting invalid settings in %s',
+    async (language) => {
+      host.language = language;
+      const plugin = new AttachmentAtlas(app, {} as PluginManifest);
+      vi.spyOn(plugin, 'loadData').mockResolvedValue({ version: 1, settings: { scope: '../' } });
+      await plugin.onload();
+      expect(host.notices).toContain(
+        language === 'zh'
+          ? 'Attachment Atlas 已重置无效设置，请检查图片清理范围和受保护路径。'
+          : 'Attachment Atlas reset invalid settings. Review your image cleanup scope and protected paths.',
+      );
+      plugin.onunload();
+    },
+  );
+
+  it.each(['en', 'zh'])(
+    'renders a budget alert, detail, next step and source button in %s',
+    async (language) => {
+      host.language = language;
+      const vault = new MemoryVault({ 'catalog.base': ' '.repeat(262145) });
+      const state = await snapshot(vault);
+      const root = new UiElement();
+      const open = vi.fn();
+      renderCoverageIssues(root as unknown as HTMLElement, state.coverageIssues, open);
+      const [title, detail, next, button] = root.children[0]!.children;
+      expect(title?.attrs.role).toBe('alert');
+      expect(title?.text).toBe(
+        language === 'zh' ? '引用检查未完成。' : 'Reference checks are incomplete.',
+      );
+      expect(detail?.text).toContain(
+        language === 'zh' ? '256 KiB（262144 字节）' : '256 KiB (262144 bytes)',
+      );
+      expect(next?.text).toBe(
+        language === 'zh'
+          ? '按详情检查该来源的大小或全库引用来源的总量，处理后重新扫描知识库。'
+          : 'Review the file size or vault-wide reference source total indicated in the details, then scan the vault again after addressing the limit.',
+      );
+      expect(button?.tag).toBe('button');
+      expect(button?.dataset.focusKey).toBe('coverage:catalog.base');
+      button?.focus();
+      expect(root.ownerDocument.activeElement).toBe(button);
+      button?.onclick?.();
+      expect(open).toHaveBeenCalledWith('catalog.base');
+    },
+  );
+
   it('explains incomplete coverage and links directly to the blocking issues', async () => {
     host.language = 'zh';
     const plugin = new AttachmentAtlas(app, {} as PluginManifest);

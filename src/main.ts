@@ -41,7 +41,9 @@ export default class AttachmentAtlas extends Plugin {
     this.settings = loaded.settings;
     if (loaded.reset)
       new Notice(
-        t('Attachment Atlas reset invalid settings. Review your image scope and protected paths.'),
+        t(
+          'Attachment Atlas reset invalid settings. Review your image cleanup scope and protected paths.',
+        ),
       );
     this.vaultPort = new ObsidianVault(this.app);
     this.operations = new OperationService(this.vaultPort, this.hashes.hash);
@@ -69,7 +71,7 @@ export default class AttachmentAtlas extends Plugin {
     });
     this.addCommand({
       id: 'scan-attachment-folder',
-      name: t('Scan current attachment folder'),
+      name: t('Scan images with cleanup limited to the current attachment folder'),
       callback: () => {
         const source = this.app.workspace.getActiveFile();
         const folder = this.vaultPort.attachmentFolder(source?.path ?? '');
