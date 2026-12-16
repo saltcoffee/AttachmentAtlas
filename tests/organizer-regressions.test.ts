@@ -380,7 +380,7 @@ describe('organizer interaction regressions', () => {
   it('renders span helpers for preview failures, unreferenced blockers, and kept-image reasons', () => {
     const ui = setup([2]);
     const group = ui.groups[0]!;
-    group[0]!.reasons = ['Protected path.', 'Outside the selected image scope.'];
+    group[0]!.reasons = ['Protected path.', 'Outside the selected image cleanup scope.'];
     ui.render();
 
     const reasonSpans = ui.root
@@ -388,7 +388,7 @@ describe('organizer interaction regressions', () => {
       .filter((element) => element.tag === 'span' && element.attrs.class === 'atlas-muted' && element.text.startsWith(' · ') && !element.text.startsWith(' · Recommended:'));
     expect(reasonSpans.map((element) => element.text)).toEqual([
       ' · Protected path.',
-      ' · Outside the selected image scope.',
+      ' · Outside the selected image cleanup scope.',
     ]);
 
     ui.click(`expand:${duplicateGroupKey(group)}`);

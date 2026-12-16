@@ -611,7 +611,11 @@ describe('UTF-8 byte reuse in scan', () => {
     const listed = staleOverMdVault.list.bind(staleOverMdVault);
     staleOverMdVault.list = () =>
       listed().map((file) => (file.path === 'over.md' ? { ...file, size: 10 } : file));
-    expect(codes(await snapshot(staleOverMdVault))).toEqual(['source-budget-exceeded']);
+    const stale = await snapshot(staleOverMdVault);
+    expect(codes(stale)).toEqual(['source-budget-exceeded']);
+    expect(renderMessage(stale.coverageIssues[0]!.detail!)).toBe(
+      'over.md exceeds the per-file limit for reference sources. The UTF-8 size after reading is 4194305 bytes. The limit is 4 MiB (4194304 bytes).',
+    );
 
     const twoMiBCanvas = '{"nodes":[],"edges":[]}'.padEnd(2 * 1024 * 1024, ' ');
     const multiEntries: Record<string, string> = {};

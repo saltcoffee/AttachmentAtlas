@@ -3,6 +3,7 @@ import {
   digest,
   type FileEntry,
   type Plan,
+  type Reference,
   type Snapshot,
   type Source,
   type VaultFileChange,
@@ -16,6 +17,30 @@ import { message } from '../domain/messages';
 import { checkCancelled } from './cancellation';
 
 const UTF8 = new TextEncoder();
+
+// Overlap independent reads within one verification boundary only. Limit both the
+// fan-out and the listed bytes, processing larger files on their own.
+async function verifyBatches<T extends { readonly size: number }>(
+  files: readonly T[],
+  verify: (file: T) => Promise<void>,
+): Promise<void> {
+  const byteLimit = 4 * 1024 * 1024;
+  let start = 0;
+  while (start < files.length) {
+    let end = start + 1;
+    let bytes = files[start]!.size;
+    while (end < files.length && end - start < 16 && bytes + files[end]!.size <= byteLimit) {
+      bytes += files[end]!.size;
+      end++;
+    }
+    // Drain all started work before releasing the verifier. Report errors in inventory order.
+    const results = await Promise.allSettled(files.slice(start, end).map(verify));
+    for (const result of results) {
+      if (result.status === 'rejected') throw result.reason;
+    }
+    start = end;
+  }
+}
 
 /**
  * Recycles reuse checked sources until a source change; merges verify their rewrites each time.
@@ -36,6 +61,11 @@ export class ExecutionVerifier {
   private readonly account?: BaseReviewAccount;
   private readonly basePaths: string[];
   private readonly expectedTexts: Map<string, string>;
+  private readonly parsedSources = new Map<
+    string,
+    { text: string; references: readonly Reference[] }
+  >();
+
   constructor(
     private vault: VaultPort,
     private plan: Plan,
@@ -65,6 +95,7 @@ export class ExecutionVerifier {
   }
 
   dispose(): void {
+    this.parsedSources.clear();
     this.stopWatching?.();
     this.stopWatching = undefined;
     this.stopWatchingImages?.();
@@ -96,6 +127,7 @@ export class ExecutionVerifier {
   }
 
   confirmRewrite(path: string): void {
+    this.parsedSources.delete(path);
     this.expectedTexts.set(path, this.changes.get(path)!.after);
   }
 
@@ -171,15 +203,28 @@ export class ExecutionVerifier {
       'Reference source inventory changed.',
     );
     await this.verifyBaseSources(files, signal);
-    if (this.plan.kind === 'recycle-unreferenced' && this.sourcesVerified) {
+    if (this.plan.kind === 'recycle-unreferenced') {
+      if (!this.sourcesVerified) {
+        for (const file of sources) {
+          checkCancelled(signal);
+          const source = this.sources.get(file.path)!;
+          if (source.kind === 'base') continue;
+          assert(
+            (await this.vault.readText(file.path)) === source.text,
+            message('Document changed during execution: {path}', { path: file.path }),
+          );
+          this.assertSourcesUnchanged();
+        }
+        checkCancelled(signal);
+      }
       this.assertParticipantProof();
+      this.sourcesVerified = true;
       return;
     }
     const resolve = createReferenceResolver(files.map((file) => file.path));
-    for (const file of sources) {
+    const verifySource = async (file: FileEntry) => {
       checkCancelled(signal);
       const source = this.sources.get(file.path)!;
-      if (source.kind === 'base') continue;
       const change = this.changes.get(file.path);
       const expectedText = change
         ? completed.has(file.path)
@@ -191,12 +236,13 @@ export class ExecutionVerifier {
         text === expectedText,
         message('Document changed during execution: {path}', { path: file.path }),
       );
-      // Recycling changes no documents; matching source text preserves the scan's reference proof.
-      if (this.plan.kind === 'recycle-unreferenced') {
-        this.assertSourcesUnchanged();
-        continue;
+      if (signal?.aborted) return;
+      // Only syntax is reusable. Resolve every reference against this round's inventory.
+      let parsed = this.parsedSources.get(file.path);
+      if (parsed?.text !== expectedText) {
+        parsed = { text: expectedText, references: parseSource(file.path, expectedText).references };
+        this.parsedSources.set(file.path, parsed);
       }
-      const parsed = parseSource(file.path, text);
       assert(
         parsed.references.length === source.references.length,
         message('Reference coverage changed in {path}.', { path: file.path }),
@@ -217,16 +263,21 @@ export class ExecutionVerifier {
             message('Reference target changed unexpectedly: {path}', { path: file.path }),
           );
       }
-    }
-    for (const image of retainedImages(this.plan)) {
+    };
+    const mergeSources = this.basePaths.length
+      ? sources.filter((file) => this.sources.get(file.path)!.kind !== 'base')
+      : sources;
+    await verifyBatches(mergeSources, verifySource);
+    await verifyBatches(retainedImages(this.plan), async (image) => {
       checkCancelled(signal);
+      const data = await this.vault.readBinary(image.path);
+      if (signal?.aborted) return;
       assert(
-        (await digest(await this.vault.readBinary(image.path))) === image.digest,
+        (await digest(data)) === image.digest,
         message('Retained image changed: {path}', { path: image.path }),
       );
-    }
+    });
     checkCancelled(signal);
     this.assertParticipantProof();
-    this.sourcesVerified = true;
   }
 }

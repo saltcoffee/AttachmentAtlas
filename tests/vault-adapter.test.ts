@@ -147,7 +147,7 @@ describe('Obsidian attachment configuration and reference resolution', () => {
     });
     expect(result.media.find((media) => media.path === inside)?.reasons).toEqual([]);
     expect(result.media.find((media) => media.path === 'other/b.png')?.reasons).toEqual(
-      folder ? ['Outside the selected image scope.'] : [],
+      folder ? ['Outside the selected image cleanup scope.'] : [],
     );
   });
 

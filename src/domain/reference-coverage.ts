@@ -60,7 +60,7 @@ export function coverageIssueReason(code: CoverageIssueCode): Text {
     case 'source-read-failed':
       return 'A reference source could not be read.';
     case 'source-budget-exceeded':
-      return 'A reference source exceeds the processing limit.';
+      return 'Reference checks are incomplete.';
     case 'unsaved-source':
       return 'A reference source has unsaved changes.';
     case 'source-state-unverifiable':
@@ -92,7 +92,7 @@ export function coverageIssueNextStep(code: CoverageIssueCode): Text {
     case 'source-read-failed':
       return 'Restore read access, then scan again.';
     case 'source-budget-exceeded':
-      return 'No source is skipped to meet the limit. Review the source size and the support scope.';
+      return 'Review the file size or vault-wide reference source total indicated in the details, then scan the vault again after addressing the limit.';
     case 'unsaved-source':
       return 'Save the source, then scan again.';
     case 'source-state-unverifiable':

@@ -35,7 +35,9 @@ No Node.js or npm is needed. GitHub's source ZIP and tarball are not installable
 4. Check the file paths and reference changes, then confirm. A merge accepts up to 100 selected copies totaling 192 MiB across all groups; retained and unselected images do not count toward these limits.
 5. Review the session result for completed, partially completed, unprocessed, or unconfirmed groups. If cleanup stops, scan again and preview the remaining work; applied changes are kept.
 
-To limit image scanning or protect folders, open **Settings → Attachment Atlas**.
+Set **Image cleanup scope** and protected paths in **Settings → Attachment Atlas**. Leave the scope empty to allow eligible images anywhere in the vault to be recycled. A vault-relative folder limits recycling. Scans and image totals still cover the whole vault. You can keep an exact duplicate outside the folder, and a merge can update notes outside it. **Scan images with cleanup limited to the current attachment folder** applies only to that scan. The next regular scan uses your saved setting.
+
+If **Needs review** reports a size limit, check the listed source (256 KiB for a .base file, 4 MiB for other supported sources) or the vault-wide total (64 MiB). Merging and recycling stay disabled until reference checks complete. Address the limit and scan again.
 
 ## Recycling
 

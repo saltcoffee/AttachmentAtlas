@@ -5,10 +5,11 @@ export const zh = {
   'Attachment Atlas': 'Attachment Atlas',
   'Open Attachment Atlas': '打开 Attachment Atlas',
   'Open image organizer': '打开图片管理器',
-  'Scan current attachment folder': '扫描当前附件文件夹',
+  'Scan images with cleanup limited to the current attachment folder':
+    '扫描图片并将清理限定在当前附件文件夹',
   'Scan vault images': '扫描库内图片',
-  'Attachment Atlas reset invalid settings. Review your image scope and protected paths.':
-    'Attachment Atlas 已重置无效设置，请检查图片扫描范围和受保护路径。',
+  'Attachment Atlas reset invalid settings. Review your image cleanup scope and protected paths.':
+    'Attachment Atlas 已重置无效设置，请检查图片清理范围和受保护路径。',
   'Ready to scan. All processing stays inside this vault.': '准备就绪，所有处理均在当前库内完成。',
   'Vault changed. Scan again before planning changes.': '库内容已变化，请重新扫描后再预览操作。',
   'Scan complete.': '扫描完成。',
@@ -18,8 +19,9 @@ export const zh = {
   'Updating references: {path}': '正在更新引用：{path}',
   'Paths are vault-relative, without a leading slash. Reference checks always cover the whole vault. Images can be recycled immediately after reference checks and confirmation.':
     '路径相对于当前库填写，不要以斜杠开头。引用检查始终覆盖全库。图片通过引用检查并经确认后即可回收，无需等待。',
-  'Image scope': '图片扫描范围',
-  'Leave empty to inspect all supported images.': '留空则检查所有支持的图片。',
+  'Image cleanup scope': '图片清理范围',
+  'Leave empty to allow cleanup of eligible images in the whole vault. A path limits which images can be recycled. The plugin still scans the whole vault, and an exact duplicate outside the scope can be kept.':
+    '留空时可清理全库中符合条件的图片。指定路径只限制可回收的图片。插件仍会扫描全库，范围外的完全重复图片可作为保留项。',
   'Preferred retained folder': '优先保留文件夹',
   'Used to recommend a retained duplicate.': '用于推荐重复图片组中优先保留的图片。',
   'Protected paths': '受保护路径',
@@ -42,8 +44,8 @@ export const zh = {
   'Needs review': '待检查',
   'Scan to inspect local images and their references. No notes or attachments change during scanning.':
     '扫描以查看库内图片及其引用。扫描过程不会修改笔记或附件。',
-  '{status} · {count} images · {size} · Scope: {scope}':
-    '{status} · {count} 张图片 · {size} · 范围：{scope}',
+  '{status} · {count} images · {size} · Cleanup scope: {scope}':
+    '{status} · {count} 张图片 · {size} · 清理范围：{scope}',
   'whole vault': '全库',
   'Incomplete reference coverage: {count} blockers. Merging and recycling are disabled.':
     '引用检查不完整，有 {count} 项阻塞问题，暂不能合并或回收。',
@@ -230,7 +232,7 @@ export const zh = {
   'A Markdown or Canvas source executes a Bases code block.':
     '某个 Markdown 或 Canvas 来源会执行 Bases 代码块。',
   'A reference source could not be read.': '某个引用来源无法读取。',
-  'A reference source exceeds the processing limit.': '某个引用来源超过处理上限。',
+  'Reference checks are incomplete.': '引用检查未完成。',
   'A reference source has unsaved changes.': '某个引用来源存在未保存的修改。',
   'An open view of a reference source cannot be verified.': '某个已打开的引用来源视图无法核对。',
   'This host cannot fully verify open Bases views.': '当前宿主无法完整核对已打开的 Bases 视图。',
@@ -249,8 +251,8 @@ export const zh = {
   'Open the source and review the executable block. This version does not analyze executable Bases blocks.':
     '请打开来源并查看可执行代码块。当前版本不分析可执行的 Bases 代码块。',
   'Restore read access, then scan again.': '请恢复可读状态后重新扫描。',
-  'No source is skipped to meet the limit. Review the source size and the support scope.':
-    '不会为满足上限而跳过任何来源。请检查来源大小与支持范围。',
+  'Review the file size or vault-wide reference source total indicated in the details, then scan the vault again after addressing the limit.':
+    '按详情检查该来源的大小或全库引用来源的总量，处理后重新扫描知识库。',
   'Save the source, then scan again.': '请保存来源后重新扫描。',
   'Save and close the listed context, then scan again.': '请保存并关闭所列上下文后重新扫描。',
   'Review the support scope. Closing windows or rescanning is not promised to fix this.':

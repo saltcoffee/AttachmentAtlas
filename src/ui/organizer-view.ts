@@ -141,7 +141,7 @@ export class OrganizerView extends ItemView {
       return;
     }
     status.setText(
-      t('{status} · {count} images · {size} · Scope: {scope}', {
+      t('{status} · {count} images · {size} · Cleanup scope: {scope}', {
         status: t(this.plugin.status),
         count: snapshot.media.length,
         size: bytes(snapshot.media.reduce((sum, image) => sum + image.size, 0)),
